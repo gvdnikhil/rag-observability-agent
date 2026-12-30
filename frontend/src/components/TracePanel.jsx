@@ -11,7 +11,7 @@ function Skeleton() {
   );
 }
 
-export default function TracePanel({ trace, summary, busy }) {
+export default function TracePanel({ trace, summary, question, busy }) {
   if (!trace) {
     return (
       <div className="trace-panel">
@@ -27,6 +27,7 @@ export default function TracePanel({ trace, summary, busy }) {
   return (
     <div className={`trace-panel ${busy ? "trace-stale" : ""}`}>
       <h3>Trace</h3>
+      {question && <p className="trace-question">for “{question}”</p>}
 
       <div className="stat-row">
         <StatChip label="llm calls" value={summary?.llm_calls ?? 0} />

@@ -21,7 +21,7 @@ One backend (`backend/`), two logical route groups, one frontend (two pages):
 2. The agent (built on **LangGraph**) decides whether it needs to search its knowledge base, and calls a tool if so — it can call it more than once if the first search wasn't enough.
 3. Retrieval runs against a **FAISS** index built from local embeddings (`sentence-transformers`, no API cost, one shared model instance for both agents).
 4. A **guardrail** checks the retrieved evidence before the answer ships: if nothing relevant was found, or the best match is below a similarity threshold, the agent refuses instead of guessing. (Nimbus and the Resume Agent use different thresholds — see "Why these specific choices" below.)
-5. The frontend renders the full trace next to the chat: retrieved chunks with similarity scores, tool calls made, per-call latency, token usage, and the guardrail's verdict.
+5. The frontend renders the full trace next to the chat: retrieved chunks with similarity scores, tool calls made, per-call latency, token usage, and the guardrail's verdict. Every answer keeps its own trace — click "view trace" under any earlier answer to reopen its evidence.
 
 ## Architecture
 
@@ -162,6 +162,19 @@ npm run dev
 
 - On `/`: ask something answerable from `backend/app/data/docs/` (e.g. "What deployment modes does Nimbus support?"), then ask something unrelated and watch the guardrail refuse.
 - On `/resume`: upload a resume (PDF or pasted text), ask about it, ask something unrelated to see the same guardrail refuse, ask a follow-up ("what about the one before that?") to see LangGraph's memory carry context, then hit "Clear my data".
+
+## Running the tests
+
+```bash
+cd backend
+pip install -r requirements-dev.txt
+python -m pytest
+
+cd frontend
+npm test
+```
+
+The backend tests drive the real API, agent graphs and FAISS index with a scripted LLM and a fake embedder, so they need no API key or model download. GitHub Actions runs both suites, plus the frontend lint and build, on every pull request.
 
 ## Swapping in your own knowledge base (Nimbus)
 
