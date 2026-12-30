@@ -28,7 +28,7 @@ export function useAgentChat({ send, searchingLabel }) {
   }
 
   async function handleSend(text) {
-    const history = messages.map(({ role, content }) => ({ role, content }));
+    const history = messages.filter((m) => !m.failed).map(({ role, content }) => ({ role, content }));
     setMessages((m) => [...m, { role: "user", content: text }]);
     setSelected(null);
     setBusy(true);
@@ -41,7 +41,7 @@ export function useAgentChat({ send, searchingLabel }) {
     } catch (err) {
       setMessages((m) => [
         ...m,
-        { role: "assistant", content: `Something went wrong: ${err.message}` },
+        { role: "assistant", content: `Something went wrong: ${err.message}`, failed: true },
       ]);
       setStatus("error");
     } finally {

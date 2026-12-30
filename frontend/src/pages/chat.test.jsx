@@ -63,6 +63,17 @@ test("each answer keeps its own trace, and a new answer takes over the panel", a
   expect(panel().getByText("security.md")).toBeTruthy();
 });
 
+test("a failed request is shown, but not sent to the model as something it said", async () => {
+  fetch.mockReturnValueOnce(json({}, 500)).mockReturnValueOnce(json(answer("Three modes.", "deployment.md")));
+  renderPage(<Home />);
+
+  await ask("Which modes?", /Something went wrong/);
+  expect(screen.queryByRole("button", { name: /trace/ })).toBeNull();
+  await ask("Which modes, please?", "Three modes.");
+
+  expect(JSON.parse(fetch.mock.calls[1][1].body).history).toEqual([{ role: "user", content: "Which modes?" }]);
+});
+
 test("the resume page keeps traces too, and Clear my data removes them", async () => {
   fetch
     .mockReturnValueOnce(json({ has_resume: true, chunks: 3 }))
