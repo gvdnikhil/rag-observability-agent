@@ -11,12 +11,7 @@ import ChatPanel from "../components/ChatPanel";
 import StatusDot from "../components/StatusDot";
 import ThemeToggle from "../components/ThemeToggle";
 import TracePanel from "../components/TracePanel";
-
-const BUSY_STAGES = [
-  { at: 0, label: "thinking", status: "thinking" },
-  { at: 500, label: "searching your resume…", status: "searching" },
-  { at: 1800, label: "checking guardrails…", status: "guardrail" },
-];
+import { useAgentChat } from "../lib/useAgentChat";
 
 function UploadScreen({ onUploaded }) {
   const [mode, setMode] = useState("pdf");
@@ -114,13 +109,10 @@ function UploadScreen({ onUploaded }) {
 export default function ResumeChat() {
   const [loadingStatus, setLoadingStatus] = useState(true);
   const [hasResume, setHasResume] = useState(false);
-  const [messages, setMessages] = useState([]);
-  const [trace, setTrace] = useState(null);
-  const [summary, setSummary] = useState(null);
-  const [busy, setBusy] = useState(false);
-  const [busyLabel, setBusyLabel] = useState("thinking");
-  const [status, setStatus] = useState("idle");
-  const timers = useRef([]);
+  const { status, reset, chatProps, traceProps } = useAgentChat({
+    send: sendResumeChat,
+    searchingLabel: "searching your resume…",
+  });
 
   useEffect(() => {
     getSessionStatus()
@@ -129,48 +121,10 @@ export default function ResumeChat() {
       .finally(() => setLoadingStatus(false));
   }, []);
 
-  function startBusyStages() {
-    timers.current.forEach(clearTimeout);
-    timers.current = BUSY_STAGES.map((stage) =>
-      setTimeout(() => {
-        setBusyLabel(stage.label);
-        setStatus(stage.status);
-      }, stage.at)
-    );
-  }
-
-  function stopBusyStages() {
-    timers.current.forEach(clearTimeout);
-    timers.current = [];
-  }
-
-  async function handleSend(text) {
-    setMessages((m) => [...m, { role: "user", content: text }]);
-    setBusy(true);
-    startBusyStages();
-
-    try {
-      const data = await sendResumeChat(text);
-      setMessages((m) => [...m, { role: "assistant", content: data.reply }]);
-      setTrace(data.trace);
-      setSummary(data.summary);
-      setStatus("done");
-    } catch (err) {
-      setMessages((m) => [...m, { role: "assistant", content: `Something went wrong: ${err.message}` }]);
-      setStatus("error");
-    } finally {
-      stopBusyStages();
-      setBusy(false);
-      setTimeout(() => setStatus("idle"), 1500);
-    }
-  }
-
   async function handleClear() {
     await clearSession().catch(() => {});
     setHasResume(false);
-    setMessages([]);
-    setTrace(null);
-    setSummary(null);
+    reset();
   }
 
   return (
@@ -199,10 +153,7 @@ export default function ResumeChat() {
       ) : (
         <main className="app-main">
           <ChatPanel
-            messages={messages}
-            onSend={handleSend}
-            busy={busy}
-            busyLabel={busyLabel}
+            {...chatProps}
             placeholder="Ask about this resume…"
             emptyHint={
               <>
@@ -211,7 +162,7 @@ export default function ResumeChat() {
               </>
             }
           />
-          <TracePanel trace={trace} summary={summary} busy={busy} />
+          <TracePanel key={chatProps.shownTrace} {...traceProps} />
         </main>
       )}
     </div>

@@ -13,11 +13,22 @@ function TypingIndicator({ label }) {
   );
 }
 
+function TraceButton({ blocked, shown, onClick }) {
+  return (
+    <button type="button" className="trace-link" aria-pressed={shown} onClick={onClick}>
+      <span className={blocked ? "blocked" : "passed"}>{blocked ? "✕ blocked" : "✓ grounded"}</span>
+      {shown ? " · showing trace" : " · view trace"}
+    </button>
+  );
+}
+
 export default function ChatPanel({
   messages,
   onSend,
   busy,
   busyLabel,
+  shownTrace,
+  onShowTrace,
   emptyHint = (
     <>
       Ask something like <em>"What deployment modes does Nimbus support?"</em> or{" "}
@@ -33,6 +44,14 @@ export default function ChatPanel({
   useEffect(() => {
     scrollRef.current?.scrollTo({ top: scrollRef.current.scrollHeight, behavior: "smooth" });
   }, [messages, busy]);
+
+  function showTrace(i) {
+    onShowTrace(i);
+    // On narrow screens the panels are stacked, so the trace is off-screen.
+    if (window.matchMedia?.("(max-width: 860px)").matches) {
+      document.querySelector(".trace-panel")?.scrollIntoView({ behavior: "smooth", block: "start" });
+    }
+  }
 
   function submit(e) {
     e.preventDefault();
@@ -50,6 +69,13 @@ export default function ChatPanel({
         {messages.map((m, i) => (
           <div key={i} className={`bubble ${m.role} enter`} style={{ animationDelay: `${Math.min(i, 4) * 30}ms` }}>
             {m.content}
+            {m.trace && (
+              <TraceButton
+                blocked={m.trace.guardrail?.blocked}
+                shown={i === shownTrace}
+                onClick={() => showTrace(i)}
+              />
+            )}
           </div>
         ))}
         {busy && <TypingIndicator label={busyLabel} />}
