@@ -7,6 +7,7 @@ from langgraph.graph import END, StateGraph
 from .. import guardrails
 from ..llm.factory import get_provider
 from ..rag.store import VectorStore
+from .final_answer import require_answer
 
 MAX_STEPS = 4
 
@@ -93,6 +94,7 @@ def build_graph(store: VectorStore):
 
     def guardrail_node(state: AgentState) -> AgentState:
         verdict = guardrails.check(state["trace"])
+        verdict = require_answer(verdict, state["messages"][-1])
         state["trace"]["guardrail"] = verdict
         if verdict["blocked"]:
             state["messages"].append({"role": "assistant", "content": verdict["message"]})

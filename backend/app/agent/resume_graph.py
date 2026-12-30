@@ -10,6 +10,7 @@ from langgraph.graph import END, StateGraph
 
 from .. import guardrails, sessions
 from ..llm.factory import get_provider
+from .final_answer import require_answer
 
 MAX_STEPS = 4
 
@@ -105,6 +106,7 @@ def build_graph():
 
     def guardrail_node(state: AgentState) -> AgentState:
         verdict = guardrails.check(state["trace"], threshold=GUARDRAIL_THRESHOLD)
+        verdict = require_answer(verdict, state["messages"][-1])
         state["trace"]["guardrail"] = verdict
         new_messages = []
         if verdict["blocked"]:
