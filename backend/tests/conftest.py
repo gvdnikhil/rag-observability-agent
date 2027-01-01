@@ -54,9 +54,14 @@ class ScriptedLLM(LLMProvider):
     def answer(self, text):
         self.turns.append(("answer", text))
 
+    def fail(self, error):
+        self.turns.append(("fail", error))
+
     def chat(self, messages, tools=None):
         self.requests.append([dict(m) for m in messages])
         kind, *args = self.turns.pop(0)
+        if kind == "fail":
+            raise args[0]
         usage = {"prompt_tokens": 10, "completion_tokens": 5}
         if kind == "search":
             tool, query = args

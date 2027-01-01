@@ -22,6 +22,7 @@ One backend (`backend/`), two logical route groups, one frontend (two pages):
 3. Retrieval runs against a **FAISS** index built from local embeddings (`sentence-transformers`, no API cost, one shared model instance for both agents).
 4. A **guardrail** checks the retrieved evidence before the answer ships: if nothing relevant was found, or the best match is below a similarity threshold, the agent refuses instead of guessing. (Nimbus and the Resume Agent use different thresholds — see "Why these specific choices" below.)
 5. The frontend renders the full trace next to the chat: retrieved chunks with similarity scores, tool calls made, per-call latency, token usage, and the guardrail's verdict. Every answer keeps its own trace — click "view trace" under any earlier answer to reopen its evidence.
+6. If the LLM provider is rate-limited, down or misconfigured, the chat says so and offers **Try again** (`backend/app/llm/errors.py` decides the wording; provider error text is never shown or logged).
 
 ## Architecture
 

@@ -333,6 +333,21 @@ button {
 .trace-link .passed { color: var(--verified); }
 .trace-link .blocked { color: var(--accent); }
 
+.bubble.failed { border-color: var(--accent); }
+.retry-btn {
+  display: block;
+  margin-top: 10px;
+  padding: 6px 12px;
+  background: none;
+  border: 1px solid var(--accent);
+  border-radius: 3px;
+  color: var(--accent);
+  font: inherit;
+  font-size: 12.5px;
+  cursor: pointer;
+}
+.retry-btn:hover { background: var(--accent); color: var(--surface); }
+
 /* trace panel */
 .trace-panel {
   background: var(--surface);

@@ -20,6 +20,7 @@ from . import observability, sessions  # noqa: E402
 from .agent.graph import SYSTEM_PROMPT as NIMBUS_SYSTEM_PROMPT  # noqa: E402
 from .agent.graph import build_graph as build_nimbus_graph  # noqa: E402
 from .agent.resume_graph import build_graph as build_resume_graph  # noqa: E402
+from .llm import errors as llm_errors  # noqa: E402
 from .rag.ingest import chunk_text, load_docs  # noqa: E402
 from .rag.store import VectorStore  # noqa: E402
 from .resume_parse import ResumeParseError, extract_text_from_pdf  # noqa: E402
@@ -35,6 +36,8 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
+llm_errors.register(app)
 
 # One shared embedding-model instance underlies both stores (see rag/store.py's
 # _MODEL_CACHE) — this boot-time build and every per-session resume upload below
