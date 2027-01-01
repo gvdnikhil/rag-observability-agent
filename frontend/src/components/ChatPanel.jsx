@@ -25,6 +25,7 @@ function TraceButton({ blocked, shown, onClick }) {
 export default function ChatPanel({
   messages,
   onSend,
+  onRetry,
   busy,
   busyLabel,
   shownTrace,
@@ -67,8 +68,13 @@ export default function ChatPanel({
       <div className="chat-scroll" ref={scrollRef}>
         {messages.length === 0 && <div className="empty-hint enter">{emptyHint}</div>}
         {messages.map((m, i) => (
-          <div key={i} className={`bubble ${m.role} enter`} style={{ animationDelay: `${Math.min(i, 4) * 30}ms` }}>
+          <div key={i} className={`bubble ${m.role} ${m.failed ? "failed" : ""} enter`} style={{ animationDelay: `${Math.min(i, 4) * 30}ms` }}>
             {m.content}
+            {m.failed && i === messages.length - 1 && !busy && (
+              <button type="button" className="retry-btn" onClick={onRetry}>
+                Try again
+              </button>
+            )}
             {m.trace && (
               <TraceButton
                 blocked={m.trace.guardrail?.blocked}

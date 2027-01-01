@@ -1,6 +1,8 @@
 import google.generativeai as genai
+from google.api_core.exceptions import GoogleAPIError
 
 from .base import LLMProvider, LLMResponse, ToolCall
+from .errors import from_provider
 
 _ROLE_MAP = {"assistant": "model", "tool": "user", "user": "user"}
 
@@ -46,7 +48,10 @@ class GeminiProvider(LLMProvider):
         )
         *past, last = history
         chat = model.start_chat(history=past)
-        result = chat.send_message(last["parts"][0])
+        try:
+            result = chat.send_message(last["parts"][0])
+        except GoogleAPIError as e:
+            raise from_provider(e, getattr(e, "code", None)) from e
 
         content_parts = []
         tool_calls = []

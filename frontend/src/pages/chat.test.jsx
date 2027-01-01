@@ -95,3 +95,37 @@ test("the resume page keeps traces too, and Clear my data removes them", async (
   expect(screen.queryByText("Acme.")).toBeNull();
   expect(panel().queryByText("text of resume")).toBeNull();
 });
+
+test("a failure shows the server's reason, and Try again replaces it with the answer", async () => {
+  fetch
+    .mockReturnValueOnce(json({ detail: "The AI model has reached its usage limit." }, 429))
+    .mockImplementationOnce(() => Promise.reject(new TypeError("Failed to fetch")))
+    .mockReturnValueOnce(json(answer("Three modes.", "deployment.md")));
+  renderPage(<Home />);
+
+  await ask("Which modes?", "The AI model has reached its usage limit.");
+  fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+  await screen.findByText(/Couldn't reach the server/);
+  expect(screen.queryByText(/usage limit/)).toBeNull();
+
+  fireEvent.click(await screen.findByRole("button", { name: "Try again" }));
+  await screen.findByText("Three modes.");
+  expect(screen.queryByRole("button", { name: "Try again" })).toBeNull();
+  expect(screen.getAllByText("Which modes?")).toHaveLength(1);
+  expect(JSON.parse(fetch.mock.calls[2][1].body)).toEqual({ message: "Which modes?", history: [] });
+});
+
+test("when the resume session has expired, the page asks for the resume again", async () => {
+  fetch
+    .mockReturnValueOnce(json({ has_resume: true, chunks: 3 }))
+    .mockReturnValueOnce(json({ reply: "Upload your resume first", trace: null, summary: null }));
+  renderPage(<ResumeChat />);
+  await screen.findByRole("textbox");
+
+  fireEvent.change(screen.getByRole("textbox"), { target: { value: "Where do they work?" } });
+  fireEvent.click(screen.getByRole("button", { name: "Send" }));
+
+  await screen.findByText(/Your session expired/);
+  expect(screen.getByText("Click or drop a PDF here")).toBeTruthy();
+  expect(screen.queryByRole("button", { name: "Clear my data" })).toBeNull();
+});

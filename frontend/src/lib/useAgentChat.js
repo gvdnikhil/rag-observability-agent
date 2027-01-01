@@ -1,8 +1,9 @@
 import { useRef, useState } from "react";
 
 /** Chat state shared by both agents. Each answer keeps its own trace, so any past
- * answer's evidence can be reopened. `send(text, history)` calls the agent's API. */
-export function useAgentChat({ send, searchingLabel }) {
+ * answer's evidence can be reopened. `send(text, history)` calls the agent's API.
+ * `onExpired` runs when the server no longer has this session's data. */
+export function useAgentChat({ send, searchingLabel, onExpired }) {
   const [messages, setMessages] = useState([]);
   const [selected, setSelected] = useState(null); // null = follow the newest answer
   const [busy, setBusy] = useState(false);
@@ -27,21 +28,25 @@ export function useAgentChat({ send, searchingLabel }) {
     );
   }
 
-  async function handleSend(text) {
-    const history = messages.filter((m) => !m.failed).map(({ role, content }) => ({ role, content }));
-    setMessages((m) => [...m, { role: "user", content: text }]);
+  async function handleSend(text, previous = messages) {
+    const history = previous.filter((m) => !m.failed).map(({ role, content }) => ({ role, content }));
+    setMessages([...previous, { role: "user", content: text }]);
     setSelected(null);
     setBusy(true);
     startBusyStages();
 
     try {
       const { reply, trace, summary } = await send(text, history);
+      if (!trace && onExpired) {
+        onExpired();
+        return;
+      }
       setMessages((m) => [...m, { role: "assistant", content: reply, question: text, trace, summary }]);
       setStatus("done");
     } catch (err) {
       setMessages((m) => [
         ...m,
-        { role: "assistant", content: `Something went wrong: ${err.message}`, failed: true },
+        { role: "assistant", content: err.message, question: text, failed: true },
       ]);
       setStatus("error");
     } finally {
@@ -49,6 +54,11 @@ export function useAgentChat({ send, searchingLabel }) {
       setBusy(false);
       setTimeout(() => setStatus("idle"), 1500);
     }
+  }
+
+  /** Ask the last question again, replacing the failed attempt. */
+  function handleRetry() {
+    handleSend(messages.at(-1).question, messages.slice(0, -2));
   }
 
   function reset() {
@@ -59,7 +69,7 @@ export function useAgentChat({ send, searchingLabel }) {
   return {
     status,
     reset,
-    chatProps: { messages, busy, busyLabel, onSend: handleSend, shownTrace: shown, onShowTrace: setSelected },
+    chatProps: { messages, busy, busyLabel, onSend: (text) => handleSend(text), onRetry: handleRetry, shownTrace: shown, onShowTrace: setSelected },
     traceProps: {
       trace: messages[shown]?.trace,
       summary: messages[shown]?.summary,
