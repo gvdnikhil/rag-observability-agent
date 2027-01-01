@@ -1,8 +1,9 @@
 import { useRef, useState } from "react";
 
 /** Chat state shared by both agents. Each answer keeps its own trace, so any past
- * answer's evidence can be reopened. `send(text, history)` calls the agent's API. */
-export function useAgentChat({ send, searchingLabel }) {
+ * answer's evidence can be reopened. `send(text, history)` calls the agent's API.
+ * `onExpired` runs when the server no longer has this session's data. */
+export function useAgentChat({ send, searchingLabel, onExpired }) {
   const [messages, setMessages] = useState([]);
   const [selected, setSelected] = useState(null); // null = follow the newest answer
   const [busy, setBusy] = useState(false);
@@ -36,6 +37,10 @@ export function useAgentChat({ send, searchingLabel }) {
 
     try {
       const { reply, trace, summary } = await send(text, history);
+      if (!trace && onExpired) {
+        onExpired();
+        return;
+      }
       setMessages((m) => [...m, { role: "assistant", content: reply, question: text, trace, summary }]);
       setStatus("done");
     } catch (err) {

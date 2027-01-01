@@ -114,3 +114,18 @@ test("a failure shows the server's reason, and Try again replaces it with the an
   expect(screen.getAllByText("Which modes?")).toHaveLength(1);
   expect(JSON.parse(fetch.mock.calls[2][1].body)).toEqual({ message: "Which modes?", history: [] });
 });
+
+test("when the resume session has expired, the page asks for the resume again", async () => {
+  fetch
+    .mockReturnValueOnce(json({ has_resume: true, chunks: 3 }))
+    .mockReturnValueOnce(json({ reply: "Upload your resume first", trace: null, summary: null }));
+  renderPage(<ResumeChat />);
+  await screen.findByRole("textbox");
+
+  fireEvent.change(screen.getByRole("textbox"), { target: { value: "Where do they work?" } });
+  fireEvent.click(screen.getByRole("button", { name: "Send" }));
+
+  await screen.findByText(/Your session expired/);
+  expect(screen.getByText("Click or drop a PDF here")).toBeTruthy();
+  expect(screen.queryByRole("button", { name: "Clear my data" })).toBeNull();
+});

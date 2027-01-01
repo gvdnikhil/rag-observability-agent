@@ -13,7 +13,7 @@ import ThemeToggle from "../components/ThemeToggle";
 import TracePanel from "../components/TracePanel";
 import { useAgentChat } from "../lib/useAgentChat";
 
-function UploadScreen({ onUploaded }) {
+function UploadScreen({ onUploaded, notice }) {
   const [mode, setMode] = useState("pdf");
   const [pastedText, setPastedText] = useState("");
   const [busy, setBusy] = useState(false);
@@ -53,6 +53,7 @@ function UploadScreen({ onUploaded }) {
     <div className="upload-screen enter">
       <div className="upload-card">
         <h2>Upload your resume</h2>
+        {notice && <p className="upload-error" role="status">{notice}</p>}
         <p className="upload-note">
           Nothing is saved to disk — it's embedded in memory for this browser tab only, and gone when
           the tab closes, the session goes idle, or you hit "Clear my data".
@@ -109,9 +110,15 @@ function UploadScreen({ onUploaded }) {
 export default function ResumeChat() {
   const [loadingStatus, setLoadingStatus] = useState(true);
   const [hasResume, setHasResume] = useState(false);
+  const [notice, setNotice] = useState(null);
   const { status, reset, chatProps, traceProps } = useAgentChat({
     send: sendResumeChat,
     searchingLabel: "searching your resume…",
+    onExpired: () => {
+      setNotice("Your session expired, so your resume was deleted. Upload it again to keep asking.");
+      setHasResume(false);
+      reset();
+    },
   });
 
   useEffect(() => {
@@ -123,6 +130,7 @@ export default function ResumeChat() {
 
   async function handleClear() {
     await clearSession().catch(() => {});
+    setNotice(null);
     setHasResume(false);
     reset();
   }
@@ -149,7 +157,7 @@ export default function ResumeChat() {
       </header>
 
       {loadingStatus ? null : !hasResume ? (
-        <UploadScreen onUploaded={() => setHasResume(true)} />
+        <UploadScreen notice={notice} onUploaded={() => setHasResume(true)} />
       ) : (
         <main className="app-main">
           <ChatPanel
